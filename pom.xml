@@ -21,7 +21,9 @@
     </properties>
 
     <dependencies>
-        <!-- MontiCore Language Workbench -->
+        <!-- 暂时注释掉MontiCore依赖，将在步骤3中集成
+        TODO: MontiCore依赖需要从官方仓库或构建源码安装
+
         <dependency>
             <groupId>de.monticore</groupId>
             <artifactId>monticore-runtime</artifactId>
@@ -34,26 +36,24 @@
             <version>1.0.0</version>
         </dependency>
 
-        <!-- Grammar and parsing utilities -->
         <dependency>
             <groupId>de.monticore</groupId>
             <artifactId>monticore-grammar</artifactId>
             <version>${mc.version}</version>
         </dependency>
 
-        <!-- Symbol table management -->
         <dependency>
             <groupId>de.monticore</groupId>
             <artifactId>monticore-symbols</artifactId>
             <version>${mc.version}</version>
         </dependency>
 
-        <!-- Type checking -->
         <dependency>
             <groupId>de.monticore</groupId>
             <artifactId>monticore-types</artifactId>
             <version>${mc.version}</version>
         </dependency>
+        -->
 
         <!-- CLI argument parsing -->
         <dependency>
