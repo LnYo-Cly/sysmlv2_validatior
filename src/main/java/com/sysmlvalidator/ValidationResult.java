@@ -1,13 +1,20 @@
 package com.sysmlvalidator;
 
 import com.sysmlvalidator.error.ErrorReporter;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
 
 /**
  * 验证结果类，封装验证操作的输出结果
+ * 使用Lombok简化样板代码
  *
  * @author SysML Validator Team
  * @version 1.0.0
  */
+@Data
+@Builder
+@AllArgsConstructor
 public class ValidationResult {
 
     private final boolean success;
@@ -15,68 +22,31 @@ public class ValidationResult {
     private final long processingTimeMs;
 
     /**
-     * 构造函数
-     *
-     * @param success 验证是否成功
-     * @param errorReporter 错误报告器
+     * 构造函数 - 默认处理时间为0
      */
     public ValidationResult(boolean success, ErrorReporter errorReporter) {
         this(success, errorReporter, 0);
     }
 
     /**
-     * 构造函数（包含处理时间）
-     *
-     * @param success 验证是否成功
-     * @param errorReporter 错误报告器
-     * @param processingTimeMs 处理时间（毫秒）
-     */
-    public ValidationResult(boolean success, ErrorReporter errorReporter, long processingTimeMs) {
-        this.success = success;
-        this.errorReporter = errorReporter;
-        this.processingTimeMs = processingTimeMs;
-    }
-
-    /**
-     * 验证是否成功
-     */
-    public boolean isSuccess() {
-        return success;
-    }
-
-    /**
      * 验证是否有错误
      */
     public boolean hasErrors() {
-        return errorReporter.hasErrors();
+        return errorReporter != null && errorReporter.hasErrors();
     }
 
     /**
      * 验证是否有警告
      */
     public boolean hasWarnings() {
-        return errorReporter.hasWarnings();
-    }
-
-    /**
-     * 获取错误报告器
-     */
-    public ErrorReporter getErrorReporter() {
-        return errorReporter;
-    }
-
-    /**
-     * 获取处理时间
-     */
-    public long getProcessingTimeMs() {
-        return processingTimeMs;
+        return errorReporter != null && errorReporter.hasWarnings();
     }
 
     /**
      * 获取总问题数
      */
     public int getTotalIssueCount() {
-        return errorReporter.getTotalIssueCount();
+        return errorReporter != null ? errorReporter.getTotalIssueCount() : 0;
     }
 
     /**

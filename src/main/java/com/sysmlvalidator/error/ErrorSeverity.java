@@ -1,11 +1,15 @@
 package com.sysmlvalidator.error;
 
+import lombok.Getter;
+
 /**
  * 错误严重程度枚举
+ * 使用Lombok简化getter方法
  *
  * @author SysML Validator Team
  * @version 1.0.0
  */
+@Getter
 public enum ErrorSeverity {
     /**
      * 错误 - 严重的验证错误，必须修复
@@ -26,10 +30,6 @@ public enum ErrorSeverity {
 
     ErrorSeverity(String displayName) {
         this.displayName = displayName;
-    }
-
-    public String getDisplayName() {
-        return displayName;
     }
 
     @Override

@@ -110,6 +110,24 @@ public class ErrorReporter {
     }
 
     /**
+     * 获取错误字符串列表
+     */
+    public List<String> getErrorStrings() {
+        return errors.stream()
+                .map(ValidationException::getMessage)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 获取警告字符串列表
+     */
+    public List<String> getWarningStrings() {
+        return warnings.stream()
+                .map(ValidationException::getMessage)
+                .collect(Collectors.toList());
+    }
+
+    /**
      * 生成格式化的错误报告
      */
     public String generateReport() {

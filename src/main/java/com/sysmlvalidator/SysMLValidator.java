@@ -2,30 +2,34 @@ package com.sysmlvalidator;
 
 import com.sysmlvalidator.error.ErrorReporter;
 import com.sysmlvalidator.error.ValidationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.sysmlvalidator.parser.LightweightSysMLParser;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 /**
  * SysML v2验证器主类
  * 负责协调解析、符号表管理和验证流程
+ * 集成MontiCore解析器进行语法和语义验证
  *
  * @author SysML Validator Team
  * @version 1.0.0
+ * @Context7Reference: /monticore/sysmlv2
  */
+@Slf4j
 public class SysMLValidator {
 
-    private static final Logger logger = LoggerFactory.getLogger(SysMLValidator.class);
-
     private final ErrorReporter errorReporter;
+    private final LightweightSysMLParser parser;
     private boolean initialized;
 
     public SysMLValidator() {
         this.errorReporter = new ErrorReporter();
+        this.parser = new LightweightSysMLParser("default");
         this.initialized = false;
     }
 
@@ -33,18 +37,21 @@ public class SysMLValidator {
      * 初始化验证器
      */
     public void initialize() {
-        logger.info("初始化SysML v2验证器...");
+        if (initialized) {
+            return;
+        }
+
+        log.info("初始化SysML v2验证器...");
 
         try {
-            // TODO: 初始化MontiCore组件
-            // TODO: 准备SysML标准库
-            // TODO: 配置解析器
+            // 初始化轻量级SysML解析器
+            parser.initialize();
 
             initialized = true;
-            logger.info("SysML v2验证器初始化完成");
+            log.info("SysML v2验证器初始化完成");
 
         } catch (Exception e) {
-            logger.error("验证器初始化失败", e);
+            log.error("验证器初始化失败", e);
             errorReporter.addError("验证器初始化失败: " + e.getMessage(),
                                  0, 0, "INIT_FAILED");
             throw new RuntimeException("验证器初始化失败", e);
@@ -58,11 +65,13 @@ public class SysMLValidator {
      * @return 验证结果
      */
     public ValidationResult validateFile(String filePath) {
+        long startTime = System.currentTimeMillis();
+
         if (!initialized) {
             initialize();
         }
 
-        logger.info("开始验证文件: {}", filePath);
+        log.info("开始验证文件: {}", filePath);
         errorReporter.clear();
 
         Path path = Paths.get(filePath);
@@ -70,13 +79,21 @@ public class SysMLValidator {
         // 检查文件是否存在
         if (!Files.exists(path)) {
             errorReporter.addError("文件不存在: " + filePath, 0, 0, "FILE_NOT_FOUND");
-            return new ValidationResult(false, errorReporter);
+            return ValidationResult.builder()
+                    .success(false)
+                    .errorReporter(errorReporter)
+                    .processingTimeMs(System.currentTimeMillis() - startTime)
+                    .build();
         }
 
         // 检查文件是否可读
         if (!Files.isReadable(path)) {
             errorReporter.addError("文件无法读取: " + filePath, 0, 0, "FILE_NOT_READABLE");
-            return new ValidationResult(false, errorReporter);
+            return ValidationResult.builder()
+                    .success(false)
+                    .errorReporter(errorReporter)
+                    .processingTimeMs(System.currentTimeMillis() - startTime)
+                    .build();
         }
 
         try {
@@ -85,9 +102,13 @@ public class SysMLValidator {
             return validateContent(content, filePath);
 
         } catch (IOException e) {
-            logger.error("读取文件失败: {}", filePath, e);
+            log.error("读取文件失败: {}", filePath, e);
             errorReporter.addError("读取文件失败: " + e.getMessage(), 0, 0, "FILE_READ_ERROR");
-            return new ValidationResult(false, errorReporter);
+            return ValidationResult.builder()
+                    .success(false)
+                    .errorReporter(errorReporter)
+                    .processingTimeMs(System.currentTimeMillis() - startTime)
+                    .build();
         }
     }
 
@@ -99,92 +120,74 @@ public class SysMLValidator {
      * @return 验证结果
      */
     public ValidationResult validateContent(String content, String sourceName) {
+        long startTime = System.currentTimeMillis();
+
         if (!initialized) {
             initialize();
         }
 
-        logger.debug("开始验证内容，长度: {} 字符", content.length());
+        log.debug("开始验证内容，长度: {} 字符", content.length());
         errorReporter.clear();
 
         try {
-            // TODO: 步骤1 - 词法分析
-            performLexicalAnalysis(content);
+            // 使用轻量级SysML解析器进行解析
+            LightweightSysMLParser.ParseResult parseResult = parser.parseContent(content);
 
-            // TODO: 步骤2 - 语法分析
-            performSyntaxAnalysis(content);
+            // 如果解析失败，直接返回错误结果
+            if (!parseResult.isSuccess()) {
+                // 将解析错误添加到错误报告器
+                parseResult.getErrors().forEach(error ->
+                    errorReporter.addError(error, 0, 0, "PARSE_ERROR"));
 
-            // TODO: 步骤3 - 符号表构建
-            buildSymbolTable(content);
+                return ValidationResult.builder()
+                        .success(false)
+                        .errorReporter(errorReporter)
+                        .processingTimeMs(System.currentTimeMillis() - startTime)
+                        .build();
+            }
 
-            // TODO: 步骤4 - 语义验证
-            performSemanticValidation(content);
-
-            // TODO: 步骤5 - 拼写检查
-            performSpellingCheck(content);
+            // 处理未定义引用错误
+            parseResult.getUndefinedReferences().forEach(ref -> {
+                String message = ref.getFormattedMessage();
+                errorReporter.addError(message, ref.getLineNumber(), ref.getColumnNumber(), "UNDEFINED_REFERENCE");
+            });
 
             boolean success = !errorReporter.hasErrors();
-            logger.info("验证完成: {} - {}", sourceName, success ? "成功" : "失败");
+            long processingTime = System.currentTimeMillis() - startTime;
 
-            return new ValidationResult(success, errorReporter);
+            log.info("验证完成: {} - {} (耗时: {}ms)", sourceName, success ? "成功" : "失败", processingTime);
+
+            return ValidationResult.builder()
+                    .success(success)
+                    .errorReporter(errorReporter)
+                    .processingTimeMs(processingTime)
+                    .build();
 
         } catch (Exception e) {
-            logger.error("验证过程中发生异常", e);
+            log.error("验证过程中发生异常", e);
             errorReporter.addError("验证过程异常: " + e.getMessage(),
                                  0, 0, "VALIDATION_EXCEPTION");
-            return new ValidationResult(false, errorReporter);
+            return ValidationResult.builder()
+                    .success(false)
+                    .errorReporter(errorReporter)
+                    .processingTimeMs(System.currentTimeMillis() - startTime)
+                    .build();
         }
     }
 
-    /**
-     * 执行词法分析
-     */
-    private void performLexicalAnalysis(String content) {
-        logger.debug("执行词法分析...");
-        // TODO: 实现词法分析逻辑
-        // 这里将使用MontiCore的词法分析器
-    }
-
-    /**
-     * 执行语法分析
-     */
-    private void performSyntaxAnalysis(String content) {
-        logger.debug("执行语法分析...");
-        // TODO: 实现语法分析逻辑
-        // 这里将使用MontiCore的语法分析器
-    }
-
-    /**
-     * 构建符号表
-     */
-    private void buildSymbolTable(String content) {
-        logger.debug("构建符号表...");
-        // TODO: 实现符号表构建逻辑
-        // 这里将使用MontiCore的符号表管理
-    }
-
-    /**
-     * 执行语义验证
-     */
-    private void performSemanticValidation(String content) {
-        logger.debug("执行语义验证...");
-        // TODO: 实现语义验证逻辑
-        // 这里将使用Pilot Implementation的语义验证
-    }
-
-    /**
-     * 执行拼写检查
-     */
-    private void performSpellingCheck(String content) {
-        logger.debug("执行拼写检查...");
-        // TODO: 实现拼写检查逻辑
-        // 这里将使用Levenshtein距离算法
-    }
-
+  
     /**
      * 获取错误报告器
      */
     public ErrorReporter getErrorReporter() {
         return errorReporter;
+    }
+
+    /**
+     * 获取轻量级SysML解析器
+     */
+    public LightweightSysMLParser getParser() {
+        return parser;
     }
 
     /**
