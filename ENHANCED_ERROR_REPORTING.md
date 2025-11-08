@@ -53,7 +53,7 @@
 
    分析: 在Part定义中引用了未知的类型 'UndefinedType'
    建议: 检查类型拼写或使用标准类型 (Real, String, Integer, Boolean)
-   相关: SysML v2标准类型参考: https://sysml.org/specifications
+   相关: SysML v2标准类型参考: https://github.com/Systems-Modeling/SysML-v2-Release
 ```
 
 ### 3. 错误类别分类
@@ -213,7 +213,7 @@ System.out.println(report);
      • 确保类型已在此文件之前定义
 
    相关信息:
-     • SysML v2标准类型参考: https://sysml.org/specifications
+     • SysML v2标准类型参考: https://github.com/Systems-Modeling/SysML-v2-Release
      • 类型定义应该在Part定义之前
 
 ❌ 类型错误: 未定义的类型 'Strng'
