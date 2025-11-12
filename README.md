@@ -22,19 +22,16 @@ java -jar target/sysml-v2-validator-1.0.0.jar -o report.txt model.sysml
 
 ## 📚 文档导航
 
-### 📖 用户文档
+### 📖 核心文档
 | 文档 | 描述 | 适用对象 |
 |------|------|----------|
-| [用户指南](USER_GUIDE.md) | 完整的使用手册和功能介绍 | **所有用户** |
-| [使用示例和最佳实践](EXAMPLES_AND_BEST_PRACTICES.md) | 详细示例和开发建议 | 开发者和用户 |
-| [安装配置和部署指南](INSTALLATION_AND_DEPLOYMENT.md) | 安装、配置和部署说明 | 系统管理员 |
+| **[SysML v2验证器完整文档](SysML%20v2验证器完整文档.md)** | 📖 **完整的项目文档** - 包含用户指南、技术架构、使用示例、测试策略等所有内容 | **所有用户和开发者** |
 
-### 🔧 技术文档
+### 🔧 技术参考
 | 文档 | 描述 | 适用对象 |
 |------|------|----------|
-| [项目总结](PROJECT_SUMMARY.md) | 技术架构和实现总结 | 技术决策者 |
-| [最终项目总结](FINAL_PROJECT_SUMMARY.md) | 完整项目历程和成果展示 | 项目管理者 |
-| [测试用例和覆盖](TEST_CASES_AND_COVERAGE.md) | 测试策略和质量保证 | QA工程师 |
+| [MontiCore依赖问题分析](component-symbol-dependency-analysis.md) | MontiCore技术选型深度分析和决策过程 | 技术架构师 |
+| [SysML v2资源导航](SYSML_RESOURCES.md) | SysML v2官方资源和学习路径 | 学习者和开发者 |
 
 ## ✨ 核心特性
 
