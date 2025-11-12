@@ -2,7 +2,6 @@ package com.sysmlvalidator;
 
 import com.sysmlvalidator.error.ErrorReporter;
 import com.sysmlvalidator.error.ValidationException;
-import com.sysmlvalidator.parser.LightweightSysMLParser;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -24,12 +23,10 @@ import java.util.List;
 public class SysMLValidator {
 
     private final ErrorReporter errorReporter;
-    private final LightweightSysMLParser parser;
     private boolean initialized;
 
     public SysMLValidator() {
         this.errorReporter = new ErrorReporter();
-        this.parser = new LightweightSysMLParser("default");
         this.initialized = false;
     }
 
@@ -41,21 +38,11 @@ public class SysMLValidator {
             return;
         }
 
-        log.info("初始化SysML v2验证器...");
+        log.info("初始化SysML v2验证器(ANTLR)...");
 
-        try {
-            // 初始化轻量级SysML解析器
-            parser.initialize();
-
-            initialized = true;
-            log.info("SysML v2验证器初始化完成");
-
-        } catch (Exception e) {
-            log.error("验证器初始化失败", e);
-            errorReporter.addError("验证器初始化失败: " + e.getMessage(),
-                                 0, 0, "INIT_FAILED");
-            throw new RuntimeException("验证器初始化失败", e);
-        }
+        // ANTLR解析器无需额外初始化
+        initialized = true;
+        log.info("SysML v2验证器(ANTLR)初始化完成");
     }
 
     /**
@@ -130,14 +117,18 @@ public class SysMLValidator {
         errorReporter.clear();
 
         try {
-            // 使用轻量级SysML解析器进行解析
-            LightweightSysMLParser.ParseResult parseResult = parser.parseContent(content);
+            // 使用ANTLR完整解析器进行解析（支持复杂嵌套结构）
+            com.sysmlvalidator.antlr.ANTLRSysMLParser antlrParser =
+                new com.sysmlvalidator.antlr.ANTLRSysMLParser(sourceName);
+            com.sysmlvalidator.antlr.ANTLRSysMLParser.ParseResult antlrResult =
+                antlrParser.parseContent(content);
 
-            // 如果解析失败，直接返回错误结果
-            if (!parseResult.isSuccess()) {
-                // 将解析错误添加到错误报告器
-                parseResult.getErrors().forEach(error ->
-                    errorReporter.addError(error, 0, 0, "PARSE_ERROR"));
+            // 如果ANTLR解析失败，将错误添加到错误报告器
+            if (!antlrResult.isSuccess()) {
+                antlrResult.getErrors().forEach(error ->
+                    errorReporter.addError(error.getFormattedMessage(),
+                                         error.getLineNumber(), error.getColumnNumber(),
+                                         "SYNTAX_ERROR"));
 
                 return ValidationResult.builder()
                         .success(false)
@@ -146,21 +137,18 @@ public class SysMLValidator {
                         .build();
             }
 
-            // 处理未定义引用错误
-            parseResult.getUndefinedReferences().forEach(ref -> {
-                String message = ref.getFormattedMessage();
-                errorReporter.addError(message, ref.getLineNumber(), ref.getColumnNumber(), "UNDEFINED_REFERENCE");
-            });
-
+            // ANTLR解析成功，检查是否有其他验证错误
             boolean success = !errorReporter.hasErrors();
             long processingTime = System.currentTimeMillis() - startTime;
 
-            log.info("验证完成: {} - {} (耗时: {}ms)", sourceName, success ? "成功" : "失败", processingTime);
+            log.info("ANTLR验证完成: {} - {} (耗时: {}ms, 解析: {}ms)",
+                    sourceName, success ? "成功" : "失败", processingTime, antlrResult.getParseTimeMs());
 
             return ValidationResult.builder()
                     .success(success)
                     .errorReporter(errorReporter)
                     .processingTimeMs(processingTime)
+                    .parseTimeMs(antlrResult.getParseTimeMs())
                     .build();
 
         } catch (Exception e) {
@@ -184,10 +172,10 @@ public class SysMLValidator {
     }
 
     /**
-     * 获取轻量级SysML解析器
+     * 获取ANTLR SysML解析器
      */
-    public LightweightSysMLParser getParser() {
-        return parser;
+    public com.sysmlvalidator.antlr.ANTLRSysMLParser getANTLRParser() {
+        return new com.sysmlvalidator.antlr.ANTLRSysMLParser("default");
     }
 
     /**

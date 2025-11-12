@@ -20,12 +20,20 @@ public class ValidationResult {
     private final boolean success;
     private final ErrorReporter errorReporter;
     private final long processingTimeMs;
+    private final long parseTimeMs;
 
     /**
      * 构造函数 - 默认处理时间为0
      */
     public ValidationResult(boolean success, ErrorReporter errorReporter) {
-        this(success, errorReporter, 0);
+        this(success, errorReporter, 0, 0);
+    }
+
+    /**
+     * 构造函数 - 指定处理时间，解析时间为0
+     */
+    public ValidationResult(boolean success, ErrorReporter errorReporter, long processingTimeMs) {
+        this(success, errorReporter, processingTimeMs, 0);
     }
 
     /**
@@ -83,6 +91,10 @@ public class ValidationResult {
 
         if (processingTimeMs > 0) {
             report.append("处理时间: ").append(processingTimeMs).append(" 毫秒\n");
+        }
+
+        if (parseTimeMs > 0) {
+            report.append("解析时间: ").append(parseTimeMs).append(" 毫秒\n");
         }
 
         report.append("问题统计: ").append(errorReporter.generateSummary()).append("\n");
